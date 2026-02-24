@@ -45,5 +45,27 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+
+	<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    ...
+    <key>CFBundleVersion</key>
+    <string>$(FLUTTER_BUILD_NUMBER)</string>
+    
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>This app needs access to location to provide agricultural weather advice.</string>
+    
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+	<key>NSCameraUsageDescription</key>
+<string>AGtv needs camera access to take a profile picture.</string>
+<key>NSPhotoLibraryUsageDescription</key>
+<string>AGtv needs gallery access to upload a profile picture.</string>
+    ...
+</dict>
+</plist>
+	
 </dict>
 </plist>

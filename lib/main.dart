@@ -1,25 +1,58 @@
-// lib/main.dart (Ensure this file is correct)
-
 import 'package:flutter/material.dart';
-import 'auth_checker.dart'; // Ensure this points to the new file in lib/
+import 'theme/agtv_theme.dart';
 
-void main() {
-  runApp(const MimahFashionsApp());
+// Import all screens
+import 'screens/splash_screen.dart';
+import 'screens/onboarding/onboarding1.dart';
+import 'screens/onboarding/onboarding2.dart';
+import 'screens/onboarding/onboarding3.dart';
+import 'screens/login_screen.dart';
+import 'screens/signup.dart';
+import 'screens/forgot_password_screen.dart';
+import 'screens/home.dart';
+import 'screens/notifications.dart';
+import 'services/user_state.dart';
+
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await UserState.loadFromDisk();   // ✅ now exists
+  runApp(const MyApp());
 }
 
-class MimahFashionsApp extends StatelessWidget {
-  const MimahFashionsApp({super.key});
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Mimah Fashions',
+      title: 'AGtv',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.deepPurple,
-      ),
-      // Start the app with the checker
-      home: AuthChecker(), 
+      
+      // Applying the custom AGTV branding
+      theme: AGTVTheme.themeData,
+      
+      // Start with the Splash Screen
+      initialRoute: '/',
+      
+      routes: {
+        '/': (context) => SplashScreen(),
+        
+        // Onboarding sequence
+        '/onboarding1': (context) => const Onboarding1(),
+        '/onboarding2': (context) => const Onboarding2(),
+        '/onboarding3': (context) => const Onboarding3(),
+        
+        // Authentication screens
+        '/login': (context) => const LoginScreen(),
+        '/signup': (context) => const SignupScreen(),
+        '/forgot-password': (context) => const ForgotPasswordScreen(),
+        
+        // Main Application
+        '/home': (context) => const HomeScreen(),
+        '/notifications': (context) => const NotificationsScreen(),
+      },
     );
   }
 }

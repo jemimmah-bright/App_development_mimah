@@ -1,26 +1,23 @@
-// lib/screens/auth_screen.dart
+// lib/screens/auth_screen_dark.dart
 
 import 'package:flutter/material.dart';
-// Ensure these paths are correct
 import '../auth_checker.dart'; 
 import 'home_screen.dart';
 
-class AuthScreen extends StatefulWidget {
+// Note: AuthChecker and AuthState are still required for login logic.
+
+class AuthScreenDark extends StatefulWidget {
   @override
-  _AuthScreenState createState() => _AuthScreenState();
+  _AuthScreenDarkState createState() => _AuthScreenDarkState();
 }
 
-class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateMixin {
+class _AuthScreenDarkState extends State<AuthScreenDark> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final _loginFormKey = GlobalKey<FormState>();
-  final _signupFormKey = GlobalKey<FormState>();
-  final _forgotFormKey = GlobalKey<FormState>();
 
   @override
   void initState() {
     super.initState();
-    // 0: Login, 1: Sign Up, 2: Forgot Password
-    _tabController = TabController(length: 3, vsync: this, initialIndex: 0); 
+    _tabController = TabController(length: 2, vsync: this, initialIndex: 0); 
   }
 
   @override
@@ -29,9 +26,9 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     super.dispose();
   }
 
-  // --- Utility Function for Navigation ---
   void _navigateToHome() {
-    AuthState.isLoggedIn = true;
+    // 💡 SET LOGIN STATUS: This is the core authentication check.
+    AuthState.isLoggedIn = true; 
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (context) => HomeScreen()),
@@ -39,301 +36,247 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     );
   }
   
+  // Custom button style based on your sample images
+  ButtonStyle _purpleButtonStyle() {
+    return ElevatedButton.styleFrom(
+      backgroundColor: Colors.deepPurple, // Using deepPurple to match brand
+      foregroundColor: Colors.white,
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      elevation: 0,
+    );
+  }
+
   // --- UI Build Methods ---
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50, // Light neutral background
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 200.0,
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.deepPurple,
-            flexibleSpace: FlexibleSpaceBar(
-              centerTitle: true,
-              title: const Text(
-                'Mimah Fashions',
-                style: TextStyle(
-                  color: Colors.deepPurple,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 22,
-                ),
-              ),
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.deepPurple.shade900, Colors.deepPurple.shade700],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.diamond_outlined, // Crown/Diamond Icon for brand
-                    size: 80,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+      backgroundColor: Colors.black, // Dark background
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        automaticallyImplyLeading: false, // Hide back button on initial screen
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.close, color: Colors.white),
+            onPressed: () => Navigator.pop(context), // Example: Close to return to Onboarding
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.deepPurple,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.grey,
+          tabs: const [
+            Tab(text: 'Log In'),
+            Tab(text: 'Sign Up'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildLoginView(context),
+          _buildSignUpView(context),
+        ],
+      ),
+    );
+  }
+
+  // --- 1. LOGIN View (Based on WhatsApp Image 2025-11-07 at 11.50.47_cac57c31.jpg) ---
+  Widget _buildLoginView(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          // Placeholder for the icon graphics
+          Image.asset('assets/placeholder_icons.png', height: 100, color: Colors.white), 
+          const SizedBox(height: 30),
+          const Text(
+            'Log in to continue your style journey',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+          const SizedBox(height: 30),
+
+          TextFormField(
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: 'Email',
+              labelStyle: TextStyle(color: Colors.grey),
+              enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.grey)),
+              focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.deepPurple)),
             ),
-            bottom: TabBar(
-              controller: _tabController,
-              indicatorColor: Colors.pinkAccent, // Rose Gold accent
-              labelColor: Colors.deepPurple,
-              unselectedLabelColor: Colors.grey,
-              tabs: const [
-                Tab(text: 'Log In'),
-                Tab(text: 'Sign Up'),
-                Tab(text: 'Forgot Password'),
-              ],
-            ),
+            style: const TextStyle(color: Colors.white),
+          ),
+          const SizedBox(height: 30),
+          ElevatedButton(
+            onPressed: _navigateToHome, // Login success
+            style: _purpleButtonStyle(),
+            child: const Text('Log in', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ),
           
-          SliverFillRemaining(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 24.0),
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildLoginView(context),
-                  _buildSignUpView(context),
-                  _buildForgotPasswordView(context),
-                ],
+          const SizedBox(height: 30),
+          const Text('Other login options', style: TextStyle(color: Colors.grey)),
+          const SizedBox(height: 15),
+
+          // Social Login Buttons
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(icon: const Icon(Icons.g_mobiledata, size: 40, color: Colors.white)),
+              IconButton(icon: const Icon(Icons.facebook, size: 30, color: Colors.white)),
+              IconButton(icon: const Icon(Icons.apple, size: 30, color: Colors.white)),
+            ],
+          ),
+
+          const SizedBox(height: 50),
+          // Don't have an account link
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text("Don't have an account?", style: TextStyle(color: Colors.white)),
+              TextButton(
+                onPressed: () => _tabController.animateTo(1), 
+                child: const Text('Sign up', style: TextStyle(color: Colors.deepPurple, fontWeight: FontWeight.bold)),
               ),
-            ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  // Helper for consistent, professional text fields
-  InputDecoration _inputDecoration(String label) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.grey),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.deepPurple, width: 2),
-      ),
-    );
-  }
-  
-  // --- 1. LOGIN View ---
-  Widget _buildLoginView(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Form(
-        key: _loginFormKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const Text(
-              'Welcome Back! Enter your credentials.',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.deepPurple),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              keyboardType: TextInputType.emailAddress,
-              decoration: _inputDecoration('Email Address'),
-              validator: (value) => (value == null || !value.contains('@')) ? 'Enter a valid email' : null,
-            ),
-            const SizedBox(height: 15),
-            TextFormField(
-              obscureText: true,
-              decoration: _inputDecoration('Password'),
-              validator: (value) => (value == null || value.length < 6) ? 'Password must be 6+ characters' : null,
-            ),
-            
-            // Forgot Password Link
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => _tabController.animateTo(2), 
-                child: const Text('Forgot Password?', style: TextStyle(color: Colors.pinkAccent, fontWeight: FontWeight.bold)),
-              ),
-            ),
-            
-            ElevatedButton(
-              onPressed: () {
-                if (_loginFormKey.currentState!.validate()) {
-                  _navigateToHome(); 
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurple,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 5,
-              ),
-              child: const Text('LOG IN SECURELY', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            ),
-            
-            const Divider(height: 40, thickness: 1.5),
-
-            // Phone Login Option
-            const Text('OR Use Phone and Code for Quick Access:', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.deepPurple)),
-            const SizedBox(height: 15),
-            TextFormField(
-              keyboardType: TextInputType.phone,
-              decoration: _inputDecoration('Phone Number (e.g., +256...)'),
-              validator: (value) => (value == null || value.length < 10) ? 'Enter a valid phone number' : null,
-            ),
-            const SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Verification code sent to your phone.')),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.pinkAccent, 
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('RECEIVE CODE & LOG IN', style: TextStyle(fontSize: 16)),
-            ),
-
-            // Sign Up Link
-            const SizedBox(height: 20),
-            TextButton(
-              onPressed: () => _tabController.animateTo(1), 
-              child: const Text('New here? Create an Account', style: TextStyle(color: Colors.deepPurple, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // --- 2. SIGN UP View ---
+  // --- 2. SIGN UP View (Based on WhatsApp Image 2025-11-07 at 11.50.47_6918de15.jpg) ---
   Widget _buildSignUpView(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
-      child: Form(
-        key: _signupFormKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          // Placeholder for the icon graphics
+          Image.asset('assets/placeholder_icons.png', height: 100, color: Colors.white), 
+          const SizedBox(height: 30),
+          const Text(
+            'Sign up with email',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'We\'ll email you a code for a secure passwordless sign-up.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey),
+          ),
+          const SizedBox(height: 30),
+
+          TextFormField(
+            decoration: const InputDecoration(
+              labelText: 'Full name',
+              labelStyle: TextStyle(color: Colors.grey),
+              enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.grey)),
+              focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.deepPurple)),
+            ),
+            style: const TextStyle(color: Colors.white),
+          ),
+          const SizedBox(height: 15),
+          TextFormField(
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: 'Email',
+              labelStyle: TextStyle(color: Colors.grey),
+              enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.grey)),
+              focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.deepPurple)),
+            ),
+            style: const TextStyle(color: Colors.white),
+          ),
+          
+          const SizedBox(height: 40),
+          ElevatedButton(
+            onPressed: () {
+              // Simulate proceeding to password screen (WhatsApp Image 0217094f.jpg)
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const _CreatePasswordScreen()));
+            },
+            style: _purpleButtonStyle(),
+            child: const Text('Continue', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          ),
+
+          const SizedBox(height: 50),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text("Already have an account?", style: TextStyle(color: Colors.white)),
+              TextButton(
+                onPressed: () => _tabController.animateTo(0), 
+                child: const Text('Log in', style: TextStyle(color: Colors.deepPurple, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// --- Placeholder for the "Create Password" screen (Based on WhatsApp Image 2025-11-07 at 11.50.47_0217094f.jpg) ---
+class _CreatePasswordScreen extends StatelessWidget {
+  const _CreatePasswordScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const Text('Join the Mimah Fashions community!', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.deepPurple)),
-            const SizedBox(height: 20),
-            TextFormField(
-              keyboardType: TextInputType.emailAddress,
-              decoration: _inputDecoration('Email Address (Optional)'),
+          children: [
+            const SizedBox(height: 50),
+            const Text(
+              'Create password',
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
             ),
-            const SizedBox(height: 15),
-            TextFormField(
-              keyboardType: TextInputType.phone,
-              decoration: _inputDecoration('Phone Number (Required for Security)'),
-              validator: (value) => (value == null || value.length < 10) ? 'Enter a valid phone number' : null,
-            ),
-            const SizedBox(height: 15),
-            TextFormField(
-              obscureText: true,
-              decoration: _inputDecoration('Create Password'),
-              validator: (value) => (value == null || value.length < 6) ? 'Password must be 6+ characters' : null,
+            const SizedBox(height: 10),
+            const Text(
+              'Please create a secure password for jemimmabright@gmail.com', // Placeholder email
+              style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 30),
+            TextFormField(
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Password (8+ characters)',
+                labelStyle: TextStyle(color: Colors.grey),
+                suffixIcon: Icon(Icons.visibility_off, color: Colors.grey),
+                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.grey)),
+                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.deepPurple)),
+              ),
+              style: const TextStyle(color: Colors.white),
+            ),
+            const SizedBox(height: 40),
             ElevatedButton(
               onPressed: () {
-                if (_signupFormKey.currentState!.validate()) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Account created! Logging in...')),
-                  );
-                  _navigateToHome(); 
-                }
+                // Final successful sign up
+                AuthState.isLoggedIn = true;
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (context) => HomeScreen()),
+                  (Route<dynamic> route) => false,
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.deepPurple,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 18),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 5,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                elevation: 0,
               ),
-              child: const Text('CREATE ACCOUNT', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            ),
-            // Login Link
-            const SizedBox(height: 20),
-            TextButton(
-              onPressed: () => _tabController.animateTo(0), 
-              child: const Text('Already have an account? Log In', style: TextStyle(color: Colors.deepPurple, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // --- 3. FORGOT PASSWORD View ---
-  Widget _buildForgotPasswordView(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Form(
-        key: _forgotFormKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const Text('We can help you reset your password using email or phone.', style: TextStyle(fontSize: 16, color: Colors.deepPurple)),
-            const SizedBox(height: 20),
-
-            // Reset via Email
-            const Text('Option 1: Reset via Email', style: TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 10),
-            TextFormField(
-              keyboardType: TextInputType.emailAddress,
-              decoration: _inputDecoration('Email Address'),
-              validator: (value) => (value == null || !value.contains('@')) ? 'Enter a valid email' : null,
-            ),
-            const SizedBox(height: 15),
-            ElevatedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Password reset code sent to email.')),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurple.shade400,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('SEND CODE TO EMAIL'),
-            ),
-            
-            const Divider(height: 40, thickness: 1),
-
-            // Reset via Phone
-            const Text('Option 2: Reset via Phone', style: TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 10),
-            TextFormField(
-              keyboardType: TextInputType.phone,
-              decoration: _inputDecoration('Phone Number (e.g., +256...)'),
-              validator: (value) => (value == null || value.length < 10) ? 'Enter a valid phone number' : null,
-            ),
-            const SizedBox(height: 15),
-            ElevatedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Password reset code sent to phone.')),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.pinkAccent.shade400,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('SEND CODE TO PHONE'),
+              child: const Text('Sign up', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             ),
           ],
         ),

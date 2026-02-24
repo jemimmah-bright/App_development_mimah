@@ -1,0 +1,104 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+class UserState {
+  static String fullName = "";
+  static String username = "";
+  static String email = "";
+  static String phoneNumber = "";
+  static String password = "";
+  static String profileImagePath = "";
+  static bool isLoggedIn = false;
+
+  /// Load saved user data on app start
+  static Future<void> loadFromDisk() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    fullName = prefs.getString('fullName') ?? "";
+    username = prefs.getString('username') ?? "";
+    email = prefs.getString('email') ?? "";
+    phoneNumber = prefs.getString('phone') ?? "";
+    password = prefs.getString('password') ?? "";
+    profileImagePath = prefs.getString('profileImage') ?? "";
+    isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+  }
+
+  /// SIGNUP
+  static Future<void> updateDetails({
+    required String name,
+    required String userEmail,
+    required String phone,
+    required String pass,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    fullName = name;
+    email = userEmail;
+    phoneNumber = phone;
+    password = pass;
+    username = userEmail.split('@')[0];
+    isLoggedIn = true;
+
+    await prefs.setString('fullName', fullName);
+    await prefs.setString('username', username);
+    await prefs.setString('email', email);
+    await prefs.setString('phone', phoneNumber);
+    await prefs.setString('password', password);
+    await prefs.setBool('isLoggedIn', true);
+  }
+
+  /// LOGIN VALIDATION
+  static Future<bool> login(String emailOrPhone, String pass) async {
+    if ((emailOrPhone == email || emailOrPhone == phoneNumber) &&
+        pass == password) {
+      final prefs = await SharedPreferences.getInstance();
+      isLoggedIn = true;
+      await prefs.setBool('isLoggedIn', true);
+      return true;
+    }
+    return false;
+  }
+
+  /// UPDATE PROFILE FROM PROFILE SCREEN
+  static Future<void> updateProfile({
+    required String newUsername,
+    required String newEmail,
+    required String newPhone,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    username = newUsername;
+    email = newEmail;
+    phoneNumber = newPhone;
+
+    await prefs.setString('username', username);
+    await prefs.setString('email', email);
+    await prefs.setString('phone', phoneNumber);
+  }
+
+  /// SAVE PROFILE IMAGE
+  static Future<void> saveProfileImage(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    profileImagePath = path;
+    await prefs.setString('profileImage', path);
+  }
+
+  /// RESET PASSWORD
+  static Future<void> resetPassword(String newPass) async {
+    final prefs = await SharedPreferences.getInstance();
+    password = newPass;
+    await prefs.setString('password', newPass);
+  }
+
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    fullName = "";
+    username = "";
+    email = "";
+    phoneNumber = "";
+    password = "";
+    profileImagePath = "";
+    isLoggedIn = false;
+  }
+}

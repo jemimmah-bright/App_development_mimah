@@ -1,253 +1,151 @@
-// import 'package:flutter/material.dart'; 
-// import 'home_screen.dart'; 
-// class OnboardingScreen extends StatefulWidget { 
-// @override 
-// _OnboardingScreenState createState() => _OnboardingScreenState(); 
-// } 
-  
- 
-   
- 
- 
-// class _OnboardingScreenState extends State<OnboardingScreen> { 
-//   final PageController _controller = PageController(); 
-//   bool isLastPage = false; 
- 
-//   @override 
-//   Widget build(BuildContext context) { 
-//     return Scaffold( 
-//       body: Container( 
-//         padding: EdgeInsets.all(20), 
-//         child: PageView( 
-//           controller: _controller, 
-//           onPageChanged: (index) { 
-//             setState(() => isLastPage = index == 2); 
-//           }, 
-//           children: [ 
-//             buildPage( 
-//               image: 'assets/onboard1.png', 
-//               title: 'Welcome to My App', 
-//               description: 'Easily manage your tasks anywhere,  anytime.', 
-//             ), 
-//             buildPage( 
-//               image: 'assets/onboard2.png', 
-//               title: 'Stay Organized', 
-//               description: 'Track your daily progress with smart reminders.', 
-//             ), 
-//             buildPage( 
-//               image: 'assets/onboard3.png', 
-  
- 
-   
- 
-//               title: 'Achieve Your Goals', 
-//               description: 'Turn your plans into action effortlessly.', 
-//             ), 
-//           ], 
-//         ), 
-//       ), 
-//       bottomSheet: isLastPage 
-//           ? TextButton( 
-//               onPressed: () { 
-//                 Navigator.pushReplacement( 
-//                   context, 
-//                   MaterialPageRoute(builder: (_) => HomeScreen()), 
-//                 ); 
-//               }, 
-//               child: Container( 
-//                 width: double.infinity, 
-//                 height: 60, 
-//                 color: Colors.deepPurple, 
-//                 alignment: Alignment.center, 
-//                 child: Text( 
-//                   'Get Started', 
-//                   style: TextStyle(color: Colors.white, fontSize: 20), 
-//                 ), 
-//               ), 
-//             ) 
-//           : Container( 
-//               height: 60, 
-//               child: Row( 
-//                 mainAxisAlignment: MainAxisAlignment.spaceBetween, 
-//                 children: [ 
-  
- 
-   
- 
-//                   TextButton( 
-//                     child: Text('Skip'), 
-//                     onPressed: () => _controller.jumpToPage(2), 
-//                   ), 
-//                   Row( 
-//                     children: [ 
-//                       TextButton( 
-//                         child: Text('Next'), 
-//                         onPressed: () => _controller.nextPage( 
-//                           duration: Duration(milliseconds: 500), 
-//                           curve: Curves.easeInOut, 
-//                         ), 
-//                       ), 
-//                     ], 
-//                   ), 
-//                 ], 
-//               ), 
-//             ), 
-//     ); 
-//   } 
- 
-//   Widget buildPage({ 
-//     required String image, 
-//     required String title, 
-//     required String description, 
-//   }) { 
-//     return Column( 
-//       mainAxisAlignment: MainAxisAlignment.center, 
-//       children: [ 
-//         Image.asset(image, height: 300), 
-//         SizedBox(height: 30), 
- 
- 
-   
- 
-//         Text( 
-//           title, 
-//           style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold), 
-//         ), 
-//         SizedBox(height: 15), 
-//         Text( 
-//           description, 
-//           textAlign: TextAlign.center, 
-//           style: TextStyle(fontSize: 18, color: Colors.grey[700]), 
-//         ), 
-//       ], 
-//     ); 
-//   } 
-// }
-import 'package:flutter/material.dart';
-import 'home_screen.dart';
+// lib/screens/onboarding_screen.dart
 
-class OnboardingScreen extends StatefulWidget {
-@override
-_OnboardingScreenState createState() => _OnboardingScreenState();
-}
+import 'package:flutter/material.dart'; 
+import 'auth_screen_dark.dart'; 
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
-  final PageController _controller = PageController();
-  bool isLastPage = false;
+class OnboardingScreen extends StatefulWidget { 
+  const OnboardingScreen({super.key});
 
-  @override
+  @override 
+  _OnboardingScreenState createState() => _OnboardingScreenState(); 
+} 
+  
+class _OnboardingScreenState extends State<OnboardingScreen> { 
+  final PageController _controller = PageController(); 
+  int currentPage = 0; // Track current page index
+  final int totalPages = 3;
+
+  @override 
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        padding: EdgeInsets.all(20),
-        child: PageView(
-          controller: _controller,
-          onPageChanged: (index) {
-            // Updated to check against index 2 for 3 pages (0, 1, 2)
-            setState(() => isLastPage = index == 2);
-          },
+  void _navigateToAuthScreen() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const AuthScreenDark()), 
+      (Route<dynamic> route) => false,
+    );
+  }
+ 
+  @override 
+  Widget build(BuildContext context) { 
+    bool isLastPage = currentPage == (totalPages - 1);
+    final Color primaryColor = Theme.of(context).primaryColor;
+
+    return Scaffold( 
+      backgroundColor: Colors.black, // Dark background
+      body: Container( 
+        padding: const EdgeInsets.only(left: 20, right: 20, top: 50, bottom: 20),
+        child: Column(
           children: [
-            buildPage(
-              icon: Icons.auto_fix_high,
-              title: 'AI Virtual Stylist',
-              description: 'Get personalized outfits recommended based on your body type and style.',
+            // --- PageView takes up most space ---
+            Expanded(
+              child: PageView( 
+                controller: _controller, 
+                onPageChanged: (index) { 
+                  setState(() => currentPage = index); 
+                }, 
+                children: [ 
+                  buildPage( 
+                    icon: Icons.live_tv, 
+                    title: "Live TV, Anywhere", 
+                    description: "Watch your favorite AGtv programs live, right from your phone or tablet.", 
+                  ), 
+                  buildPage( 
+                    icon: Icons.videocam, 
+                    title: "Catch Up On Demand", 
+                    description: "Access a library of recorded shows, past episodes, and exclusive AGtv content.", 
+                  ), 
+                  buildPage( 
+                    icon: Icons.notifications_active, 
+                    title: "Never Miss a Show", 
+                    description: "Set personalized reminders for upcoming broadcasts and new episode releases.", 
+                  ), 
+                ], 
+              ),
             ),
-            buildPage(
-              icon: Icons.checkroom,
-              title: 'Smart Closet',
-              description: 'Organize your purchases and mix & match new items with your existing wardrobe.',
-            ),
-            buildPage(
-              icon: Icons.verified_user,
-              title: 'Local Designer Hub',
-              description: 'Discover and support unique, locally-made fashion from African designers.',
+
+            // --- Bottom Controls ---
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // Skip Button
+                TextButton(
+                  onPressed: _navigateToAuthScreen,
+                  child: Text(
+                    'Skip',
+                    style: TextStyle(color: primaryColor, fontSize: 16),
+                  ),
+                ),
+
+                // Dot Indicators
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(totalPages, (index) => buildDot(index, currentPage, primaryColor)),
+                ),
+
+                // Next/Done Button
+                ElevatedButton(
+                  onPressed: isLastPage
+                      ? _navigateToAuthScreen
+                      : () => _controller.nextPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeIn,
+                          ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                    elevation: 5,
+                  ),
+                  child: Text(isLastPage ? 'Get Started' : 'Next', style: const TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ],
             ),
           ],
         ),
       ),
-      bottomSheet: isLastPage
-          ? Container(
-              width: double.infinity,
-              height: 60,
-              // Use a slightly softer color for the button
-              color: Colors.deepPurple,
-              child: TextButton(
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => HomeScreen()),
-                  );
-                },
-                child: Text(
-                  'Get Started - Shop Smart. Slay Bold.',
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ),
-            )
-          : Container(
-              height: 60,
-              padding: EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(
-                    child: Text(
-                      'Skip',
-                      style: TextStyle(color: Colors.deepPurple, fontSize: 16),
-                    ),
-                    onPressed: () => _controller.jumpToPage(2),
-                  ),
-                  Row(
-                    children: [
-                      TextButton(
-                        child: Text(
-                          'Next',
-                          style: TextStyle(color: Colors.deepPurple, fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
-                        onPressed: () => _controller.nextPage(
-                          duration: Duration(milliseconds: 500),
-                          curve: Curves.easeInOut,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
     );
   }
 
-  Widget buildPage({
-    required IconData icon, // Changed from image path to an IconData for simplicity
-    required String title,
-    required String description,
-  }) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // Using a large icon as a placeholder for custom images
-        Icon(icon, size: 150, color: Colors.deepPurple),
-        SizedBox(height: 50), // Increased spacing
-        Text(
-          title,
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black87),
-        ),
-        SizedBox(height: 15),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0),
-          child: Text(
-            description,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 18, color: Colors.grey[600]),
-          ),
-        ),
-      ],
+  // Custom Dot Indicator Widget
+  Widget buildDot(int index, int currentPage, Color activeColor) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4.0),
+      height: 8.0,
+      width: 8.0,
+      decoration: BoxDecoration(
+        color: index == currentPage ? activeColor : Colors.grey.shade700,
+        borderRadius: BorderRadius.circular(4.0),
+      ),
     );
+  }
+
+  Widget buildPage({ 
+    required IconData icon, 
+    required String title, 
+    required String description, 
+  }) { 
+    return Column( 
+      mainAxisAlignment: MainAxisAlignment.center, 
+      children: [ 
+        Icon(icon, size: 150, color: Theme.of(null!).primaryColor),
+        const SizedBox(height: 40), 
+        Text( 
+          title, 
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.white), 
+        ), 
+        const SizedBox(height: 15), 
+        Text( 
+          description, 
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 18, color: Colors.white70), 
+        ), 
+      ], 
+    ); 
   }
 }
