@@ -30,11 +30,18 @@ dependencies:
   cupertino_icons: ^1.0.8
   share_plus: ^10.1.0
   url_launcher: ^6.3.1
-  http: ^1.2.2
+  http: ^1.2.0
+  path: ^1.9.0
   geolocator: ^13.0.1
   image_picker: ^1.0.7
   firebase_auth: ^5.3.1
   shared_preferences: ^2.2.2
+  agora_rtc_engine: ^6.3.2
+  permission_handler: ^11.0.0
+  video_player: ^2.8.1
+  chewie: ^1.7.1
+  dio: ^5.4.0
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:

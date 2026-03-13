@@ -9,6 +9,9 @@ class UserState {
   static String profileImagePath = "";
   static bool isLoggedIn = false;
 
+  /// Check if the currently logged-in user is an admin
+  static bool get isAdmin => email.trim().toLowerCase() == 'admin@agtv.com';
+
   /// Load saved user data on app start
   static Future<void> loadFromDisk() async {
     final prefs = await SharedPreferences.getInstance();

@@ -1,43 +1,90 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
 import '../theme/agtv_theme.dart';
 import '../widgets/agtv_button.dart';
-import '../main.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String email;
+  final String otp;
 
-  const ResetPasswordScreen({super.key, required this.email});
+  const ResetPasswordScreen({
+    super.key,
+    required this.email,
+    required this.otp,
+  });
 
   @override
-  State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+  State<ResetPasswordScreen> createState() =>
+      _ResetPasswordScreenState();
 }
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
-  final TextEditingController _newPasswordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _newPasswordController =
+      TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
 
-  void _resetPassword() {
-    if (_formKey.currentState?.validate() ?? false) {
-      print('Password for ${widget.email} successfully reset (Simulated).');
+  Future<void> _resetPassword() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      final response = await http.post(
+        Uri.parse('http://127.0.0.1:8000/api/verify-reset/'),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "email": widget.email,
+          "otp": widget.otp,
+          "new_password": _newPasswordController.text.trim(),
+        }),
+      );
+
+      setState(() => _isLoading = false);
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Password reset successfully! Please log in.'),
+            backgroundColor: AGTVTheme.green,
+          ),
+        );
+
+        Navigator.popUntil(context, (route) => route.isFirst);
+        Navigator.pushReplacementNamed(context, '/login');
+      } else {
+        final data = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data['error'] ?? "Invalid or expired code."),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Password reset successfully! Please log in.'),
-          backgroundColor: AGTVTheme.green,
+          content: Text("Server error. Please try again."),
+          backgroundColor: Colors.red,
         ),
       );
-
-      Navigator.popUntil(context, (route) => route.isFirst);
-      Navigator.pushReplacementNamed(context, '/login');
     }
   }
 
-  void _skipReset() {
-    Navigator.popUntil(context, (route) => route.isFirst);
-    Navigator.pushReplacementNamed(context, '/login');
+  @override
+  void dispose() {
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -49,100 +96,106 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(30.0),
+        padding: const EdgeInsets.all(30),
         child: Form(
           key: _formKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 40),
-              Icon(Icons.password, size: 80, color: AGTVTheme.green),
+              Icon(Icons.password,
+                  size: 80, color: AGTVTheme.green),
               const SizedBox(height: 30),
 
-              const Text(
+              Text(
                 "Set a New Password",
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
+
               Text(
-                "You are setting a new password for ${widget.email}.",
-                style: TextStyle(fontSize: 16, color: Colors.grey),
+                "You are resetting password for ${widget.email}",
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.grey),
               ),
               const SizedBox(height: 40),
 
-              /// New password
+              // New Password
               TextFormField(
                 controller: _newPasswordController,
                 obscureText: _obscureNewPassword,
                 decoration: InputDecoration(
                   labelText: "New Password",
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: AGTVTheme.green, width: 2),
-                    borderRadius: BorderRadius.circular(10),
+                  border: OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(12)),
+                  prefixIcon: const Icon(
+                    Icons.lock,
+                    color: AGTVTheme.green,
                   ),
-                  prefixIcon: const Icon(Icons.lock, color: AGTVTheme.green),
                   suffixIcon: IconButton(
-                    icon: Icon(_obscureNewPassword ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setState(() => _obscureNewPassword = !_obscureNewPassword),
+                    icon: Icon(_obscureNewPassword
+                        ? Icons.visibility_off
+                        : Icons.visibility),
+                    onPressed: () {
+                      setState(() {
+                        _obscureNewPassword =
+                            !_obscureNewPassword;
+                      });
+                    },
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.length < 8) {
-                    return 'Password must be at least 8 characters long.';
+                    return "Password must be at least 8 characters";
                   }
                   return null;
                 },
               ),
+
               const SizedBox(height: 20),
 
-              /// Confirm password
+              // Confirm Password
               TextFormField(
                 controller: _confirmPasswordController,
                 obscureText: _obscureConfirmPassword,
                 decoration: InputDecoration(
-                  labelText: "Confirm New Password",
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: AGTVTheme.green, width: 2),
-                    borderRadius: BorderRadius.circular(10),
+                  labelText: "Confirm Password",
+                  border: OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(12)),
+                  prefixIcon: const Icon(
+                    Icons.lock,
+                    color: AGTVTheme.green,
                   ),
-                  prefixIcon: const Icon(Icons.lock, color: AGTVTheme.green),
                   suffixIcon: IconButton(
-                    icon: Icon(_obscureConfirmPassword ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                    icon: Icon(_obscureConfirmPassword
+                        ? Icons.visibility_off
+                        : Icons.visibility),
+                    onPressed: () {
+                      setState(() {
+                        _obscureConfirmPassword =
+                            !_obscureConfirmPassword;
+                      });
+                    },
                   ),
                 ),
                 validator: (value) {
-                  if (value != _newPasswordController.text) {
-                    return 'Passwords do not match.';
+                  if (value !=
+                      _newPasswordController.text) {
+                    return "Passwords do not match";
                   }
                   return null;
                 },
               ),
+
               const SizedBox(height: 40),
 
-              /// Reset button (FIXED)
               AGTVButton(
                 text: "Reset Password",
+                isLoading: _isLoading,
                 onPressed: _resetPassword,
-                backgroundColor: AGTVTheme.green, // ✔ FIXED
-              ),
-
-              const SizedBox(height: 20),
-
-              Center(
-                child: TextButton(
-                  onPressed: _skipReset,
-                  child: Text(
-                    "Skip Reset, I'll log in instead",
-                    style: TextStyle(
-                      color: Colors.grey.shade700,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
               ),
             ],
           ),

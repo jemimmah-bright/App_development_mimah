@@ -1,8 +1,9 @@
-// lib/screens/login.dart
 import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
 import '../widgets/agtv_button.dart';
-import '../services/user_state.dart'; // <-- Importing UserState for login logic
+import '../services/user_state.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,60 +13,56 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // --- Controllers and Keys ---
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  
-  // State variables for UI feedback
-  bool _obscurePassword = true;
-  bool _isLoading = false; // Added: To manage button loading state
 
-  // --- Login Logic ---
+  bool _obscurePassword = true;
+  bool _isLoading = false;
+
   void _navigateToHome() {
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 
   Future<void> _login() async {
-    // 1. Validate the form
     if (_formKey.currentState?.validate() ?? false) {
-      setState(() => _isLoading = true); // Start loading
+      setState(() => _isLoading = true);
 
-      // 2. Simulate a network delay (API call simulation)
-      await Future.delayed(const Duration(seconds: 2));
+      try {
+        final response = await http.post(
+          Uri.parse('http://127.0.0.1:8000/api/login/'),
+          body: {
+            "username": _emailController.text,
+            "password": _passwordController.text,
+          },
+        );
 
-      if (!mounted) return;
-      setState(() => _isLoading = false); // Stop loading
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
 
-      String emailOrPhone = _emailController.text.trim();
-      String password = _passwordController.text.trim();
+          await UserState.updateDetails(
+            name: data['username'],
+            userEmail: data['email'],
+            phone: "",
+            pass: _passwordController.text,
+          );
 
-      // ADD THIS LOGIC: Check against UserState
-      bool success = await UserState.login(emailOrPhone, password);
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Welcome back, $emailOrPhone!'), 
-          backgroundColor: AGTVTheme.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+          _navigateToHome();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Invalid credentials")),
+          );
+        }
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Server error")),
+        );
+      }
 
-  if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    if (success) {
-      Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid credentials'), backgroundColor: Colors.red),
-      );
+      setState(() => _isLoading = false);
     }
   }
-}
 
-  // Helper for consistent input field styling
   InputDecoration _inputDecoration({
     required String label,
     required IconData icon,
@@ -73,18 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: Colors.grey),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: AGTVTheme.green, width: 2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: Colors.red, width: 1),
+      border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
       ),
       prefixIcon: Icon(icon, color: AGTVTheme.green),
@@ -93,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
       fillColor: Colors.grey.shade50,
     );
   }
-  
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -105,111 +91,88 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Sign In", style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text("Sign In"),
         backgroundColor: AGTVTheme.green,
-        foregroundColor: AGTVTheme.white,
-        elevation: 0,
+        foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
-        child: Form( 
+        padding: const EdgeInsets.all(24),
+        child: Form(
           key: _formKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Welcome Back!",
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: AGTVTheme.green,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                "Login to access your agriculture updates and live TV.",
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
               const SizedBox(height: 40),
 
-              // Email/Phone Input
               TextFormField(
                 controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
                 decoration: _inputDecoration(
-                  label: "Email or Phone Number",
-                  icon: Icons.alternate_email,
+                  label: "Email",
+                  icon: Icons.email,
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your email or phone number.';
-                  }
-                  return null;
-                },
+                validator: (value) =>
+                    value == null || value.isEmpty
+                        ? "Enter email"
+                        : null,
               ),
+
               const SizedBox(height: 20),
 
-              // Password Input
               TextFormField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
                 decoration: _inputDecoration(
                   label: "Password",
-                  icon: Icons.lock_outline,
+                  icon: Icons.lock,
                   suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                    color: AGTVTheme.green,
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off
+                          : Icons.visibility,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
                   ),
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your password.';
-                  }
-                  if (value.length < 6) {
-                    return 'Password must be at least 6 characters.';
-                  }
-                  return null;
-                },
+                validator: (value) =>
+                    value == null || value.length < 6
+                        ? "Minimum 6 characters"
+                        : null,
               ),
-              
-              // Forgot Password Link
+
+              const SizedBox(height: 10),
+
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => Navigator.pushNamed(context, '/forgot-password'),
-                  child: const Text(
-                    "Forgot Password?",
-                    style: TextStyle(color: AGTVTheme.green, fontWeight: FontWeight.w600),
-                  ),
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/forgot-password');
+                  },
+                  child: const Text("Forgot Password?"),
                 ),
               ),
 
-              const SizedBox(height: 30),
+              const SizedBox(height: 20),
 
-              // Login Button with Loading Logic
               AGTVButton(
                 text: "Login",
-                isLoading: _isLoading, // Passing the loading state to the widget
+                isLoading: _isLoading,
                 onPressed: _login,
               ),
-              
+
               const SizedBox(height: 20),
-              
-              // Sign Up Navigation
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text("Don't have an account?"),
                   TextButton(
-                    onPressed: () => Navigator.pushNamed(context, '/signup'),
-                    child: const Text(
-                      "Sign Up",
-                      style: TextStyle(
-                        color: AGTVTheme.green, 
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    onPressed: () {
+                      Navigator.pushNamed(context, '/signup');
+                    },
+                    child: const Text("Sign Up"),
                   ),
                 ],
               ),

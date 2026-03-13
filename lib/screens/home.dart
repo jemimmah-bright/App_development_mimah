@@ -7,6 +7,7 @@ import 'live_tv.dart';
 import 'shows_screen.dart'; 
 import 'profile_screen.dart'; 
 import 'notifications.dart'; 
+import '../services/video_service.dart';
 
 class HomeScreen extends StatefulWidget {
   final bool isAuthenticated;
@@ -22,29 +23,33 @@ class _HomeScreenState extends State<HomeScreen> {
   late ScrollController _tickerController;
   Timer? _timer;
   
-  final List<String> _allItems = [
-    "Harvesting Techniques: Maize",
-    "Pest Control in Vegetable Gardens",
-    "Modern Irrigation Systems",
-    "Livestock Management 101",
-    "Market Trends for Export Crops",
-    "Soil Testing and Fertilizers",
-    "News", "Sports", "Crops", "Livestock"
-  ];
+  // Now populated dynamically in build or search
+  List<String> get _allItems {
+    return [
+      ..._videoService.videos,
+      "News", "Sports", "Crops", "Livestock"
+    ];
+  }
 
   List<String> _searchResults = [];
   bool _isSearching = false;
 
-  late final List<Widget> _screens = const [
-    LiveTvScreen(), 
-    ShowsScreen(),  
-    ProfileScreen(), 
-  ];
+  late final VideoService _videoService;
+  late final List<Widget> _screens; 
 
   @override
   void initState() {
     super.initState();
     _tickerController = ScrollController();
+    _videoService = VideoService();
+    _videoService.addListener(_onVideoChanged);
+    
+    _screens = [
+      const LiveTvScreen(), 
+      const ShowsScreen(),  
+      const ProfileScreen(), 
+    ];
+
     // Start the timer after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) => _startAutoScroll());
   }
@@ -68,8 +73,13 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _onVideoChanged() {
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    _videoService.removeListener(_onVideoChanged);
     _timer?.cancel(); // Important: stop the timer when screen is closed
     _tickerController.dispose();
     _searchController.dispose();

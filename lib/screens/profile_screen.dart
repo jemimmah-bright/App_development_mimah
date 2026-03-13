@@ -98,6 +98,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
             
             const SizedBox(height: 40),
 
+            // --- ADMIN DASHBOARD BUTTON ---
+            if (!_isEditing && UserState.isAdmin)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 15),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.pushNamed(context, '/admin'),
+                    icon: const Icon(Icons.admin_panel_settings, color: Colors.white),
+                    label: const Text("Admin Dashboard", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AGTVTheme.green,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+              ),
+
             // --- LOGOUT BUTTON ---
             if (!_isEditing) 
               SizedBox(

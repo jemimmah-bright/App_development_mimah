@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
 import '../widgets/agtv_button.dart';
 import '../services/user_state.dart';
+import 'package:http/http.dart' as http; 
+import 'dart:convert';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -18,10 +20,12 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController _phoneController = TextEditingController(); 
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController = TextEditingController();
-
-  // State for password visibility
+    // State for password visibility
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
+
+
 
   // Helper for consistent input field styling
   InputDecoration _inputDecoration({
@@ -41,27 +45,50 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   } // <-- End of _inputDecoration function
 
-  // lib/screens/signup.dart (Update the _signUp method)
-
-void _signUp() async {
+  // signUp method
+Future<void> _signUp() async {
   if (_formKey.currentState?.validate() ?? false) {
- 
-   // Save the input fields to our global state
-    await UserState.updateDetails(
-      name: _fullNameController.text.trim(),
-      userEmail: _emailController.text.trim(),
-      phone: _phoneController.text.trim(),
-      pass: _passwordController.text,
-    );
+    setState(() => _isLoading = true); // Assuming you add an _isLoading bool
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Account Created Successfully!'),
-        backgroundColor: AGTVTheme.green,
-      ),
-    );
+   try {
+  final response = await http.post(
+    // To this (for Chrome/Web):
+    Uri.parse('http://localhost:8000/api/register/') ,// ← COMMA HERE
+    headers: {"Content-Type": "application/json"},
+    body: jsonEncode({
+      "username": _fullNameController.text.trim(),
+      "email": _emailController.text.trim(),
+      "password": _passwordController.text,
+    }),
+  );
 
-    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+      if (response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        String token = data['token'];
+        
+        // Save the token and user details to your UserState
+        await UserState.updateDetails(
+          name: _fullNameController.text,
+          userEmail: _emailController.text,
+          phone: _phoneController.text,
+          pass: _passwordController.text,
+        );
+
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+      } else {
+        // Show error from Django (e.g., "User already exists")
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Registration Failed. Try a different email.")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: Could not connect to server.")),
+      );
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 }
 

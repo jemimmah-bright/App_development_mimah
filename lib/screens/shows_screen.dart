@@ -1,25 +1,40 @@
 import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
 import 'video_player_screen.dart';
+import '../services/video_service.dart';
 
-class ShowsScreen extends StatelessWidget {
-  // MUST have a const constructor to be used in the const list in home.dart
-  const ShowsScreen({super.key}); 
+class ShowsScreen extends StatefulWidget {
+  const ShowsScreen({super.key});
 
-  // Dummy list of recorded show titles
-  final List<String> recordedShows = const [
-    "Harvesting Techniques: Maize",
-    "Pest Control in Vegetable Gardens",
-    "Modern Irrigation Systems",
-    "Livestock Management 101",
-    "Market Trends for Export Crops",
-    "Soil Testing and Fertilizers",
-    "The History of Ugandan Agriculture",
-    "Agri-Finance and Loans",
-  ];
+  @override
+  State<ShowsScreen> createState() => _ShowsScreenState();
+}
+
+class _ShowsScreenState extends State<ShowsScreen> {
+  late final VideoService _videoService;
+
+  @override
+  void initState() {
+    super.initState();
+    _videoService = VideoService();
+    // Re-build when videos are added/removed
+    _videoService.addListener(_onVideoChanged);
+  }
+
+  @override
+  void dispose() {
+    _videoService.removeListener(_onVideoChanged);
+    super.dispose();
+  }
+
+  void _onVideoChanged() {
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
+    final List<String> recordedShows = _videoService.videos;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       child: Column(
