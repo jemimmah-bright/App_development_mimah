@@ -103,9 +103,35 @@ final VideoService _videoService = VideoService();
         InkWell(
           onTap: () async {
             Navigator.pop(context);
-            await Share.share(
-              "🔴 WATCHING LIVE: $streamTitle\nJoin now: $streamUrl",
-            );
+            final String text = "🔴 WATCHING LIVE: $streamTitle\nJoin now: $streamUrl";
+            final String encodedText = Uri.encodeComponent(text);
+            final String encodedUrl = Uri.encodeComponent(streamUrl);
+
+            Uri? targetUri;
+            if (name == "WhatsApp") {
+              targetUri = Uri.parse("https://wa.me/?text=$encodedText");
+            } else if (name == "Facebook") {
+              targetUri = Uri.parse("https://www.facebook.com/sharer/sharer.php?u=$encodedUrl&quote=$encodedText");
+            } else if (name == "Threads") {
+              targetUri = Uri.parse("https://threads.net/intent/post?text=$encodedText");
+            } 
+
+            bool launched = false;
+            if (targetUri != null) {
+              try {
+                if (await canLaunchUrl(targetUri)) {
+                  await launchUrl(targetUri, mode: LaunchMode.externalApplication);
+                  launched = true;
+                }
+              } catch (e) {
+                // Ignore failure, fall through to native share sheet below
+              }
+            }
+            
+            // Native Share Fallback (Catches TikTok, Snapchat, YouTube, and any disabled targets)
+            if (!launched) {
+              await Share.share(text);
+            }
           },
           borderRadius: BorderRadius.circular(50),
           child: CircleAvatar(

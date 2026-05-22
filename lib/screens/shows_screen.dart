@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
 import 'video_player_screen.dart';
 import '../services/video_service.dart';
+import '../services/api_config.dart';
 
 class ShowsScreen extends StatefulWidget {
   const ShowsScreen({super.key});
@@ -33,7 +34,7 @@ class _ShowsScreenState extends State<ShowsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<String> recordedShows = _videoService.videos;
+    final List<Map<String, dynamic>> recordedShows = _videoService.videos;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
@@ -58,7 +59,8 @@ class _ShowsScreenState extends State<ShowsScreen> {
             ),
             itemCount: recordedShows.length,
             itemBuilder: (context, index) {
-              return _buildShowCard(context, recordedShows[index]);
+              final show = recordedShows[index];
+              return _buildShowCard(context, show);
             },
           ),
         ],
@@ -66,13 +68,20 @@ class _ShowsScreenState extends State<ShowsScreen> {
     );
   }
 
-  Widget _buildShowCard(BuildContext context, String title) {
+  Widget _buildShowCard(BuildContext context, Map<String, dynamic> show) {
+    final title = show['title'] ?? 'Unknown Show';
+    final category = show['category'] ?? 'Recorded Show';
+    final String videoPath = show['video_file'] ?? '';
+    final videoUrl = videoPath.isNotEmpty 
+        ? (videoPath.startsWith('http') ? videoPath : ApiConfig.baseUrl + videoPath) 
+        : "";
+
   return InkWell(
     onTap: () {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => VideoPlayerScreen(title: title, category: "Recorded Show"),
+          builder: (context) => VideoPlayerScreen(title: title, category: category, videoUrl: videoUrl),
         ),
       );
     },
@@ -98,7 +107,7 @@ class _ShowsScreenState extends State<ShowsScreen> {
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: Text(
-                title,
+                title.toString(),
                 style: const TextStyle(fontWeight: FontWeight.bold),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,

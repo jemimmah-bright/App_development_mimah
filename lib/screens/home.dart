@@ -26,7 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Now populated dynamically in build or search
   List<String> get _allItems {
     return [
-      ..._videoService.videos,
+      ..._videoService.videos.map((v) => v['title'].toString()),
       "News", "Sports", "Crops", "Livestock"
     ];
   }
@@ -43,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _tickerController = ScrollController();
     _videoService = VideoService();
     _videoService.addListener(_onVideoChanged);
+    _videoService.fetchVideos();
     
     _screens = [
       const LiveTvScreen(), 

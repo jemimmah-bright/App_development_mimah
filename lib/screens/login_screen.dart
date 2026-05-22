@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
 import '../widgets/agtv_button.dart';
 import '../services/user_state.dart';
+import '../services/api_config.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
@@ -30,7 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       try {
         final response = await http.post(
-          Uri.parse('http://127.0.0.1:8000/api/login/'),
+          Uri.parse(ApiConfig.loginUrl),
           body: {
             "username": _emailController.text,
             "password": _passwordController.text,
@@ -41,10 +42,11 @@ class _LoginScreenState extends State<LoginScreen> {
           final data = jsonDecode(response.body);
 
           await UserState.updateDetails(
-            name: data['username'],
-            userEmail: data['email'],
+            name: data['username'] ?? data['email'] ?? "",
+            userEmail: data['email'] ?? _emailController.text,
             phone: "",
             pass: _passwordController.text,
+            authToken: data['token'] ?? "",
           );
 
           _navigateToHome();

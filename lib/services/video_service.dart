@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
-
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'api_config.dart';
 class VideoService extends ChangeNotifier {
   // Singleton instance
   static final VideoService _instance = VideoService._internal();
@@ -14,31 +16,31 @@ class VideoService extends ChangeNotifier {
   // RECORDED VIDEOS
   // ===============================
 
-  final List<String> _videos = [
-    "Harvesting Techniques: Maize",
-    "Pest Control in Vegetable Gardens",
-    "Modern Irrigation Systems",
-    "Livestock Management 101",
-    "Market Trends for Export Crops",
-    "Soil Testing and Fertilizers",
-    "The History of Ugandan Agriculture",
-    "Agri-Finance and Loans",
-  ];
+  List<Map<String, dynamic>> _videos = [];
 
-  List<String> get videos => List.unmodifiable(_videos);
-
-  void addVideo(String title) {
-    if (title.trim().isNotEmpty && !_videos.contains(title)) {
-      _videos.add(title);
-      notifyListeners();
+  Future<void> fetchVideos() async {
+    try {
+      final response = await http.get(Uri.parse(ApiConfig.videosUrl));
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        _videos = List<Map<String, dynamic>>.from(data);
+        notifyListeners();
+      }
+    } catch (e) {
+      print("Error fetching videos: $e");
     }
   }
 
+  List<Map<String, dynamic>> get videos => List.unmodifiable(_videos);
+
+  void addVideo(Map<String, dynamic> videoData) {
+    _videos.add(videoData);
+    notifyListeners();
+  }
+
   void deleteVideo(String title) {
-    if (_videos.contains(title)) {
-      _videos.remove(title);
-      notifyListeners();
-    }
+    _videos.removeWhere((v) => v['title'] == title);
+    notifyListeners();
   }
 
   // ===============================

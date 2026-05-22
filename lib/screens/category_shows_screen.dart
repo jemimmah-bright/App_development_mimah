@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
 import 'video_detail_screen.dart'; // Add this import
 import 'video_player_screen.dart';
+import '../services/video_service.dart';
+import '../services/api_config.dart';
 
 class CategoryShowsScreen extends StatelessWidget {
   final String category;
@@ -12,41 +14,52 @@ class CategoryShowsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final List<Map<String, dynamic>> filteredShows = VideoService().videos
+        .where((v) => (v['category'] ?? '').toString().toLowerCase() == category.toLowerCase())
+        .toList();
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('${category} Shows'),
+        title: Text('$category Shows'),
         backgroundColor: AGTVTheme.green,
         foregroundColor: Colors.white,
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: 8,
-        itemBuilder: (context, index) {
-          String showTitle = '$category Show Title ${index + 1}';
-          
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              leading: const Icon(Icons.movie_filter, color: AGTVTheme.green),
-              title: Text(showTitle),
-              subtitle: Text('Episode ${index + 1}'),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () {
-                // FIXED NAVIGATION LOGIC
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => VideoDetailScreen(
-                      title: '$category Show Title ${index + 1}',
-                      category: category,
-                    ),
+      body: filteredShows.isEmpty
+          ? Center(child: Text("No shows found for $category."))
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: filteredShows.length,
+              itemBuilder: (context, index) {
+                final show = filteredShows[index];
+                String showTitle = show['title'] ?? 'Unknown Title';
+                
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: const Icon(Icons.movie_filter, color: AGTVTheme.green),
+                    title: Text(showTitle),
+                    subtitle: Text('Episode ${index + 1}'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => VideoDetailScreen(
+                            title: showTitle,
+                            category: category,
+                            videoUrl: show['video_file'] != null
+                                ? (show['video_file'].toString().startsWith('http') 
+                                    ? show['video_file'] 
+                                    : ApiConfig.baseUrl + show['video_file'])
+                                : "",
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 );
               },
             ),
-          );
-        },
-      ),
     );
   }
 }

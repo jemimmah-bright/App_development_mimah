@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
 import '../widgets/agtv_button.dart';
 import '../services/user_state.dart';
+import '../services/api_config.dart';
 import 'package:http/http.dart' as http; 
 import 'dart:convert';
 
@@ -52,8 +53,7 @@ Future<void> _signUp() async {
 
    try {
   final response = await http.post(
-    // To this (for Chrome/Web):
-    Uri.parse('http://localhost:8000/api/register/') ,// ← COMMA HERE
+    Uri.parse(ApiConfig.registerUrl),
     headers: {"Content-Type": "application/json"},
     body: jsonEncode({
       "username": _fullNameController.text.trim(),
@@ -72,6 +72,7 @@ Future<void> _signUp() async {
           userEmail: _emailController.text,
           phone: _phoneController.text,
           pass: _passwordController.text,
+          authToken: token,
         );
 
         if (!mounted) return;

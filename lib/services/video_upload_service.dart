@@ -1,33 +1,39 @@
-import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
+import 'api_config.dart';
 
 class VideoService {
   final Dio _dio = Dio();
 
+  // =========================
+  // Upload Video
+  // =========================
   Future<void> uploadVideo({
-    required File videoFile,
+    required XFile videoFile,
     required String title,
     required String category,
-    required Function(double) onProgress, // Callback for the progress bar
+    required Function(double) onProgress,
     required Function(bool) onComplete,
   }) async {
     try {
-      String fileName = videoFile.path.split('/').last;
+      String fileName = videoFile.name;
+      final bytes = await videoFile.readAsBytes();
 
-      // Create the form data
       FormData formData = FormData.fromMap({
         "title": title,
         "category": category,
-        "video_file": await MultipartFile.fromFile(videoFile.path, filename: fileName),
+        "video_file": MultipartFile.fromBytes(
+          bytes,
+          filename: fileName,
+        ),
       });
 
-      // Send the request with progress tracking
       Response response = await _dio.post(
-        "http://192.168.3.19:8000/api/upload/", // Use your IP from api_config.dart
+        ApiConfig.uploadUrl,
         data: formData,
-        onSendProgress: (int sent, int total) {
+        onSendProgress: (sent, total) {
           double progress = sent / total;
-          onProgress(progress); // Send 0.0 to 1.0 to the UI
+          onProgress(progress);
         },
       );
 
@@ -42,11 +48,95 @@ class VideoService {
     }
   }
 
-  // Added inside the class
+  // =========================
+  // Add External Live Stream
+  // =========================
+  Future<bool> addExternalLiveStream({
+    required String title,
+    required String category,
+    required String hlsUrl,
+  }) async {
+    try {
+      FormData formData = FormData.fromMap({
+        "title": title,
+        "category": category,
+        "hls_playlist_url": hlsUrl,
+      });
+
+      Response response = await _dio.post(
+        ApiConfig.uploadUrl,
+        data: formData,
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return true;
+      }
+    } catch (e) {
+      print("Add External Stream Error: $e");
+    }
+    return false;
+  }
+
+  // =========================
+  // SET VIDEO AS LIVE  ✅ FIX ADDED
+  // =========================
+  Future<bool> setLiveStream(int id) async {
+    try {
+      final response = await _dio.post(
+        "${ApiConfig.baseUrl}/api/videos/$id/set-live/",
+      );
+
+      if (response.statusCode == 200) {
+        return true;
+      }
+    } catch (e) {
+      print("Set Live Error: $e");
+    }
+    return false;
+  }
+
+  // =========================
+  // Rename Video
+  // =========================
+  Future<bool> renameVideo(int id, String newTitle) async {
+    try {
+      final response = await _dio.patch(
+        "${ApiConfig.baseUrl}/api/videos/$id/",
+        data: {"title": newTitle},
+      );
+
+      if (response.statusCode == 200) {
+        return true;
+      }
+    } catch (e) {
+      print("Rename Error: $e");
+    }
+    return false;
+  }
+
+  // =========================
+  // Delete Video
+  // =========================
+  Future<bool> deleteVideo(int id) async {
+    try {
+      final response =
+          await _dio.delete("${ApiConfig.baseUrl}/api/videos/$id/");
+
+      if (response.statusCode == 204) {
+        return true;
+      }
+    } catch (e) {
+      print("Error deleting video: $e");
+    }
+    return false;
+  }
+
+  // =========================
+  // Fetch Live Stream
+  // =========================
   Future<Map<String, dynamic>?> fetchLiveStream() async {
     try {
-      // Replaced with your actual server IP
-      final response = await _dio.get("http://192.168.3.19:8000/api/live-now/");
+      final response = await _dio.get(ApiConfig.liveNowUrl);
 
       if (response.statusCode == 200) {
         return response.data;
@@ -58,7 +148,9 @@ class VideoService {
     return null;
   }
 
-  // Record/Download Video
+  // =========================
+  // Download Video
+  // =========================
   Future<void> downloadVideo({
     required String url,
     required String savePath,
@@ -75,6 +167,7 @@ class VideoService {
           }
         },
       );
+
       onComplete(true);
     } catch (e) {
       print("Download Error: $e");

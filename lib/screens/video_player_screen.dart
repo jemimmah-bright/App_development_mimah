@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/agtv_theme.dart';
+import '../widgets/agtv_video_player.dart';
 
 class VideoPlayerScreen extends StatefulWidget {
   final String title;
   final String category;
+  final String videoUrl;
 
   const VideoPlayerScreen({
     super.key,
     required this.title,
     required this.category,
+    required this.videoUrl,
   });
 
   @override
@@ -78,13 +81,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                       aspectRatio: _isFullScreen 
                           ? MediaQuery.of(context).size.aspectRatio 
                           : 16 / 9,
-                      child: Container(
-                        color: Colors.grey[900],
-                        child: const Center(
-                          child: Icon(Icons.play_circle_outline, 
-                              size: 80, color: AGTVTheme.yellow),
-                        ),
-                      ),
+                      child: widget.videoUrl.isNotEmpty
+                          ? AGTVVideoPlayer(videoUrl: widget.videoUrl)
+                          : Container(
+                              color: Colors.grey[900],
+                              child: const Center(
+                                child: Text("No Video Available", style: TextStyle(color: Colors.white)),
+                              ),
+                            ),
                     ),
                     
                     // Back Button (Visible when NOT full screen or as an overlay)

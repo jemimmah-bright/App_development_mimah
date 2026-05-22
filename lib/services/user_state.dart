@@ -7,6 +7,7 @@ class UserState {
   static String phoneNumber = "";
   static String password = "";
   static String profileImagePath = "";
+  static String token = "";
   static bool isLoggedIn = false;
 
   /// Check if the currently logged-in user is an admin
@@ -22,6 +23,7 @@ class UserState {
     phoneNumber = prefs.getString('phone') ?? "";
     password = prefs.getString('password') ?? "";
     profileImagePath = prefs.getString('profileImage') ?? "";
+    token = prefs.getString('token') ?? "";
     isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
   }
 
@@ -31,6 +33,7 @@ class UserState {
     required String userEmail,
     required String phone,
     required String pass,
+    String authToken = "",
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -39,6 +42,7 @@ class UserState {
     phoneNumber = phone;
     password = pass;
     username = userEmail.split('@')[0];
+    if (authToken.isNotEmpty) token = authToken;
     isLoggedIn = true;
 
     await prefs.setString('fullName', fullName);
@@ -46,6 +50,7 @@ class UserState {
     await prefs.setString('email', email);
     await prefs.setString('phone', phoneNumber);
     await prefs.setString('password', password);
+    await prefs.setString('token', token);
     await prefs.setBool('isLoggedIn', true);
   }
 
@@ -102,6 +107,7 @@ class UserState {
     phoneNumber = "";
     password = "";
     profileImagePath = "";
+    token = "";
     isLoggedIn = false;
   }
 }

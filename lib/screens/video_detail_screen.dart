@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
+import '../widgets/agtv_video_player.dart';
 
 class VideoDetailScreen extends StatelessWidget {
   final String title;
   final String category;
+  final String videoUrl;
 
   const VideoDetailScreen({
     super.key, 
     required this.title, 
-    required this.category
+    required this.category,
+    required this.videoUrl,
   });
 
   @override
@@ -21,14 +24,17 @@ class VideoDetailScreen extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Simulated Video Player Area
-          Container(
+          SizedBox(
             width: double.infinity,
             height: 250,
-            color: Colors.black,
-            child: const Center(
-              child: Icon(Icons.play_circle_fill, size: 80, color: AGTVTheme.yellow),
-            ),
+            child: videoUrl.isNotEmpty
+                ? AGTVVideoPlayer(videoUrl: videoUrl)
+                : Container(
+                    color: Colors.black,
+                    child: const Center(
+                      child: Text("No Video Available", style: TextStyle(color: Colors.white)),
+                    ),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.all(16.0),
