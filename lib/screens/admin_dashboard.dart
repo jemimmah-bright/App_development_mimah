@@ -6,6 +6,7 @@ import 'dart:convert';
 import '../theme/agtv_theme.dart';
 import '../services/video_upload_service.dart';
 import '../services/api_config.dart';
+import '../services/user_state.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -32,20 +33,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _fetchAdminData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchAdminData();
+    });
   }
 
   Future<void> _fetchAdminData() async {
+    if (!UserState.isAdmin || UserState.token.isEmpty) {
+      return;
+    }
+
     setState(() => _isLoadingContent = true);
     try {
-      final videosRes = await http.get(Uri.parse(ApiConfig.videosUrl));
-      final statsRes = await http.get(Uri.parse(ApiConfig.adminStatsUrl));
+      final headers = {"Authorization": "Token ${UserState.token}"};
+      final videosRes = await http.get(Uri.parse(ApiConfig.videosUrl), headers: headers);
+      final statsRes = await http.get(Uri.parse(ApiConfig.adminStatsUrl), headers: headers);
       
       if (videosRes.statusCode == 200 && statsRes.statusCode == 200) {
         setState(() {
           _uploadedVideos = List<Map<String, dynamic>>.from(json.decode(videosRes.body));
           _adminStats = json.decode(statsRes.body);
         });
+      } else if (statsRes.statusCode == 403 || statsRes.statusCode == 401) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Admin authorization failed")),
+          );
+        }
       }
     } catch (e) {
       print("Error fetching admin data: $e");
@@ -592,37 +606,77 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           )
         ],
       ),
-      body: SingleChildScrollView(
+      body: UserState.isAdmin && UserState.token.isNotEmpty
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  bool isDesktop = constraints.maxWidth > 900;
+                  if (isDesktop) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 2, child: _buildLeftColumn()),
+                        const SizedBox(width: 24),
+                        Expanded(flex: 1, child: _buildRightColumn()),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      _buildLeftColumn(),
+                      const SizedBox(height: 24),
+                      _buildRightColumn(),
+                    ],
+                  );
+                },
+              ),
+            )
+          : _buildUnauthorizedView(context),
+      floatingActionButton: UserState.isAdmin && UserState.token.isNotEmpty
+          ? FloatingActionButton.extended(
+              onPressed: _showAddVideoDialog,
+              label: const Text("Upload Video"),
+              icon: const Icon(Icons.add),
+              backgroundColor: AGTVTheme.yellow,
+              foregroundColor: Colors.black,
+            )
+          : null,
+    );
+  }
+
+  Widget _buildUnauthorizedView(BuildContext context) {
+    return Center(
+      child: Padding(
         padding: const EdgeInsets.all(24),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            bool isDesktop = constraints.maxWidth > 900;
-            if (isDesktop) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 2, child: _buildLeftColumn()),
-                  const SizedBox(width: 24),
-                  Expanded(flex: 1, child: _buildRightColumn()),
-                ]
-              );
-            }
-            return Column(
-              children: [
-                _buildLeftColumn(),
-                const SizedBox(height: 24),
-                _buildRightColumn()
-              ],
-            );
-          }
-        )
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddVideoDialog,
-        label: const Text("Upload Video"),
-        icon: const Icon(Icons.add),
-        backgroundColor: AGTVTheme.yellow,
-        foregroundColor: Colors.black,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Icon(Icons.lock_outline, size: 72, color: Colors.redAccent),
+            const SizedBox(height: 24),
+            const Text(
+              "Admin access required",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              "You must sign in as an admin to view this dashboard.",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, color: Colors.grey),
+            ),
+            const SizedBox(height: 32),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AGTVTheme.green,
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+              ),
+              onPressed: () => Navigator.pushNamed(context, '/admin-login'),
+              child: const Text("Admin Login", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -9,9 +9,7 @@ class UserState {
   static String profileImagePath = "";
   static String token = "";
   static bool isLoggedIn = false;
-
-  /// Check if the currently logged-in user is an admin
-  static bool get isAdmin => email.trim().toLowerCase() == 'admin@agtv.com';
+  static bool isAdmin = false;
 
   /// Load saved user data on app start
   static Future<void> loadFromDisk() async {
@@ -25,6 +23,7 @@ class UserState {
     profileImagePath = prefs.getString('profileImage') ?? "";
     token = prefs.getString('token') ?? "";
     isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+    isAdmin = prefs.getBool('isAdmin') ?? false;
   }
 
   /// SIGNUP
@@ -34,6 +33,7 @@ class UserState {
     required String phone,
     required String pass,
     String authToken = "",
+    bool admin = false,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -43,6 +43,7 @@ class UserState {
     password = pass;
     username = userEmail.split('@')[0];
     if (authToken.isNotEmpty) token = authToken;
+    isAdmin = admin;
     isLoggedIn = true;
 
     await prefs.setString('fullName', fullName);
@@ -51,6 +52,7 @@ class UserState {
     await prefs.setString('phone', phoneNumber);
     await prefs.setString('password', password);
     await prefs.setString('token', token);
+    await prefs.setBool('isAdmin', isAdmin);
     await prefs.setBool('isLoggedIn', true);
   }
 
@@ -68,19 +70,25 @@ class UserState {
 
   /// UPDATE PROFILE FROM PROFILE SCREEN
   static Future<void> updateProfile({
-    required String newUsername,
+    required String newName,
     required String newEmail,
     required String newPhone,
+    String? newProfileImagePath,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
-    username = newUsername;
+    fullName = newName;
     email = newEmail;
     phoneNumber = newPhone;
 
-    await prefs.setString('username', username);
+    await prefs.setString('fullName', fullName);
     await prefs.setString('email', email);
     await prefs.setString('phone', phoneNumber);
+
+    if (newProfileImagePath != null) {
+      profileImagePath = newProfileImagePath;
+      await prefs.setString('profileImage', profileImagePath);
+    }
   }
 
   /// SAVE PROFILE IMAGE

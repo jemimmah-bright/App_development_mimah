@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import 'api_config.dart';
+import 'user_state.dart';
 
 class VideoService {
   final Dio _dio = Dio();
@@ -31,6 +32,9 @@ class VideoService {
       Response response = await _dio.post(
         ApiConfig.uploadUrl,
         data: formData,
+        options: Options(headers: {
+          "Authorization": "Token ${UserState.token}",
+        }),
         onSendProgress: (sent, total) {
           double progress = sent / total;
           onProgress(progress);
@@ -66,6 +70,9 @@ class VideoService {
       Response response = await _dio.post(
         ApiConfig.uploadUrl,
         data: formData,
+        options: Options(headers: {
+          "Authorization": "Token ${UserState.token}",
+        }),
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
@@ -84,6 +91,9 @@ class VideoService {
     try {
       final response = await _dio.post(
         "${ApiConfig.baseUrl}/api/videos/$id/set-live/",
+        options: Options(headers: {
+          "Authorization": "Token ${UserState.token}",
+        }),
       );
 
       if (response.statusCode == 200) {
@@ -103,6 +113,9 @@ class VideoService {
       final response = await _dio.patch(
         "${ApiConfig.baseUrl}/api/videos/$id/",
         data: {"title": newTitle},
+        options: Options(headers: {
+          "Authorization": "Token ${UserState.token}",
+        }),
       );
 
       if (response.statusCode == 200) {
@@ -120,7 +133,11 @@ class VideoService {
   Future<bool> deleteVideo(int id) async {
     try {
       final response =
-          await _dio.delete("${ApiConfig.baseUrl}/api/videos/$id/");
+          await _dio.delete("${ApiConfig.baseUrl}/api/videos/$id/",
+            options: Options(headers: {
+              "Authorization": "Token ${UserState.token}",
+            }),
+          );
 
       if (response.statusCode == 204) {
         return true;

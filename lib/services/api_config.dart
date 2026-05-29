@@ -1,8 +1,8 @@
 class ApiConfig {
   // Use http://10.0.2.2:8000 for Android emulator
-  // Use http://127.0.0.1:8000 for iOS simulator / web
+  // Use http://192.168.1.90:8000 for local network / physical device
   // Replace with actual domain / IP when hosting immediately
-  static const String baseUrl = "http://127.0.0.1:8000";
+  static const String baseUrl = "http://192.168.1.90:8000";
   
   static String get loginUrl => "$baseUrl/api/login/";
   static String get registerUrl => "$baseUrl/api/register/";

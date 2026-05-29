@@ -62,9 +62,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _saveProfile() async {
     await UserState.updateProfile(
-      newUsername: _usernameController.text.trim(),
+      newName: _usernameController.text.trim(),
       newEmail: _emailController.text.trim(),
       newPhone: _phoneController.text.trim(),
+      newProfileImagePath: _profileImage?.path,
     );
     setState(() => _isEditing = false);
   }
@@ -98,18 +99,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
             
             const SizedBox(height: 40),
 
-            // --- ADMIN DASHBOARD BUTTON ---
-            if (!_isEditing && UserState.isAdmin)
+            // --- ADMIN DASHBOARD / ADMIN LOGIN BUTTON ---
+            if (!_isEditing)
               Padding(
                 padding: const EdgeInsets.only(bottom: 15),
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () => Navigator.pushNamed(context, '/admin'),
-                    icon: const Icon(Icons.admin_panel_settings, color: Colors.white),
-                    label: const Text("Admin Dashboard", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    onPressed: () {
+                      if (UserState.isAdmin) {
+                        Navigator.pushNamed(context, '/admin');
+                      } else {
+                        Navigator.pushNamed(context, '/admin-login');
+                      }
+                    },
+                    icon: Icon(
+                      UserState.isAdmin ? Icons.admin_panel_settings : Icons.lock,
+                      color: Colors.white,
+                    ),
+                    label: Text(
+                      UserState.isAdmin ? "Admin Dashboard" : "Admin Login",
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AGTVTheme.green,
+                      backgroundColor: UserState.isAdmin ? AGTVTheme.green : AGTVTheme.yellow,
                       padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
@@ -118,7 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
 
             // --- LOGOUT BUTTON ---
-            if (!_isEditing) 
+            if (!_isEditing)
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../theme/agtv_theme.dart';
+import '../services/api_config.dart';
 import '../widgets/agtv_button.dart';
 import 'otp_verification_screen.dart';
 
@@ -27,8 +28,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
       try {
         final response = await http.post(
-         // Use 127.0.0.1 for Chrome/Web or your IP for physical devices
-        Uri.parse('http://127.0.0.1:8000/api/send-otp/'),
+          Uri.parse('${ApiConfig.baseUrl}/api/send-otp/'),
           headers: {"Content-Type": "application/json"},
           body: jsonEncode({
             "email": _emailController.text.trim(),

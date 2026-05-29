@@ -1,4 +1,4 @@
-package com.example.splash_demo
+package com.jemima.agtv
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -47,6 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
             phone: "",
             pass: _passwordController.text,
             authToken: data['token'] ?? "",
+            admin: data['is_admin'] == true,
           );
 
           _navigateToHome();

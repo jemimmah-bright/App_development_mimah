@@ -12,6 +12,7 @@ import 'screens/forgot_password_screen.dart';
 import 'screens/home.dart';
 import 'screens/notifications.dart';
 import 'screens/admin_dashboard.dart';
+import 'screens/admin_login_screen.dart';
 import 'services/user_state.dart';
 
 
@@ -53,6 +54,7 @@ class MyApp extends StatelessWidget {
         // Main Application
         '/home': (context) => const HomeScreen(),
         '/notifications': (context) => const NotificationsScreen(),
+        '/admin-login': (context) => const AdminLoginScreen(),
         '/admin': (context) => const AdminDashboardScreen(),
       },
     );
