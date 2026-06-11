@@ -36,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
             "username": _emailController.text,
             "password": _passwordController.text,
           },
-        );
+        ).timeout(const Duration(seconds: 50));
 
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);

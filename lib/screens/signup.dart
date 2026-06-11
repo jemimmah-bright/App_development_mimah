@@ -60,7 +60,7 @@ Future<void> _signUp() async {
       "email": _emailController.text.trim(),
       "password": _passwordController.text,
     }),
-  );
+  ).timeout(const Duration(seconds: 50));
 
       if (response.statusCode == 201) {
         final data = jsonDecode(response.body);
@@ -78,9 +78,27 @@ Future<void> _signUp() async {
         if (!mounted) return;
         Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
       } else {
-        // Show error from Django (e.g., "User already exists")
+        String errorMsg = "Registration Failed. Please try again.";
+        try {
+          final Map<String, dynamic> errors = jsonDecode(response.body);
+          List<String> messages = [];
+          errors.forEach((key, value) {
+            if (value is List) {
+              messages.add("$key: ${value.join(', ')}");
+            } else {
+              messages.add("$key: $value");
+            }
+          });
+          if (messages.isNotEmpty) {
+            errorMsg = messages.join("\n");
+          }
+        } catch (_) {
+          if (response.body.isNotEmpty && response.body.length < 120) {
+            errorMsg = response.body;
+          }
+        }
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Registration Failed. Try a different email.")),
+          SnackBar(content: Text(errorMsg)),
         );
       }
     } catch (e) {
@@ -198,6 +216,7 @@ Future<void> _signUp() async {
               AGTVButton(
                 text: "Sign Up",
                 onPressed: _signUp,
+                isLoading: _isLoading,
               ),
               const SizedBox(height: 20),
 

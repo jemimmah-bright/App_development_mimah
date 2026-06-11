@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../theme/agtv_theme.dart';
 import '../widgets/agtv_button.dart';
+import '../services/api_config.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String email;
@@ -38,14 +39,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://127.0.0.1:8000/api/verify-reset/'),
+        Uri.parse('${ApiConfig.baseUrl}/api/verify-reset/'),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "email": widget.email,
           "otp": widget.otp,
           "new_password": _newPasswordController.text.trim(),
         }),
-      );
+      ).timeout(const Duration(seconds: 50));
 
       setState(() => _isLoading = false);
 

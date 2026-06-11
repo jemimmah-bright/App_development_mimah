@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../theme/agtv_theme.dart';
 import '../widgets/agtv_button.dart';
+import '../services/api_config.dart';
 import 'reset_password_screen.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
@@ -66,13 +67,13 @@ class _OtpVerificationScreenState
     try {
       final response = await http.post(
         Uri.parse(
-            'http://127.0.0.1:8000/api/verify-otp/'),
+            '${ApiConfig.baseUrl}/api/verify-otp/'),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "email": widget.email,
           "otp": enteredOtp,
         }),
-      );
+      ).timeout(const Duration(seconds: 50));
 
       setState(() => _isLoading = false);
 

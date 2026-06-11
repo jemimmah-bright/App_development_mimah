@@ -9,6 +9,8 @@ import '../services/weather_service.dart';
 // Note: video_upload_service.dart has the active dio implementation for live stream fetch and download
 import '../services/video_upload_service.dart';   
 import '../widgets/agtv_video_player.dart'; 
+import '../services/api_config.dart';
+import '../services/user_state.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 
@@ -25,16 +27,23 @@ class LiveTvScreen extends StatefulWidget {
 class _LiveTvScreenState extends State<LiveTvScreen>
     with SingleTickerProviderStateMixin {
   bool _isLiked = false;
+  int _likesCount = 0;
+  int _sharesCount = 0;
+  int? _liveStreamId;
+  String _streamTitle = "AGTV Live";
+  String _videoUrl = "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8";
+  String _originalVideoUrl = "";
+
   bool _isRecording = false;
   bool _showAllCategories = false;
   double _downloadProgress = 0.0;
   bool _isDownloading = false;
 
   late AnimationController _pulseController;
-  final String backendUrl = "http://192.168.3.19:8000"; 
-  late Future<Map<String, dynamic>> _liveData;
-final WeatherService _weatherService = WeatherService();
-final VideoService _videoService = VideoService(); 
+  final String backendUrl = ApiConfig.baseUrl; 
+  late Future<Map<String, dynamic>?> _liveStreamFuture;
+  final WeatherService _weatherService = WeatherService();
+  final VideoService _videoService = VideoService(); 
 
   @override
   void initState() {
@@ -42,12 +51,76 @@ final VideoService _videoService = VideoService();
     _pulseController =
         AnimationController(vsync: this, duration: const Duration(seconds: 1))
           ..repeat(reverse: true);
+    _liveStreamFuture = _videoService.fetchLiveStream().then((data) {
+      if (data != null) {
+        setState(() {
+          _liveStreamId = data['id'];
+          _isLiked = data['user_liked'] ?? false;
+          _likesCount = data['likes_count'] ?? 0;
+          _sharesCount = data['shares_count'] ?? 0;
+          _streamTitle = data['title'] ?? "AGTV Live";
+          _videoUrl = data['hls_playlist_url'] ?? _videoUrl;
+          if (data['video_file'] != null) {
+            String path = data['video_file'];
+            _originalVideoUrl = path.startsWith('http') ? path : "${ApiConfig.baseUrl}$path";
+          }
+        });
+      }
+      return data;
+    });
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleLike() async {
+    if (_liveStreamId == null) return;
+    if (UserState.token.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please register or log in to like videos.")),
+      );
+      return;
+    }
+    // Optimistic toggle
+    final oldIsLiked = _isLiked;
+    final oldLikesCount = _likesCount;
+    setState(() {
+      _isLiked = !_isLiked;
+      _likesCount = _isLiked ? _likesCount + 1 : _likesCount - 1;
+    });
+    
+    final result = await _videoService.likeVideo(_liveStreamId!);
+    if (result != null) {
+      setState(() {
+        _isLiked = result['liked'] ?? !_isLiked;
+        _likesCount = result['likes_count'] ?? _likesCount;
+      });
+    } else {
+      // Revert on error
+      setState(() {
+        _isLiked = oldIsLiked;
+        _likesCount = oldLikesCount;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Failed to update like status.")),
+      );
+    }
+  }
+
+  Future<void> _handleShareAPI() async {
+    if (_liveStreamId == null) return;
+    setState(() {
+      _sharesCount += 1;
+    });
+    final result = await _videoService.shareVideo(_liveStreamId!);
+    if (result != null) {
+      setState(() {
+        _sharesCount = result['shares_count'] ?? _sharesCount;
+      });
+    }
   }
 
   ////////////////////////////////////////////////////////////
@@ -103,6 +176,7 @@ final VideoService _videoService = VideoService();
         InkWell(
           onTap: () async {
             Navigator.pop(context);
+            _handleShareAPI();
             final String text = "🔴 WATCHING LIVE: $streamTitle\nJoin now: $streamUrl";
             final String encodedText = Uri.encodeComponent(text);
             final String encodedUrl = Uri.encodeComponent(streamUrl);
@@ -235,63 +309,50 @@ final VideoService _videoService = VideoService();
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildWeatherAdvice(),
+          _buildWeatherAdvice(),          /// LIVE PLAYER (UPDATED)
+          FutureBuilder<Map<String, dynamic>?>(
+            future: _liveStreamFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return Container(
+                  height: 220,
+                  color: Colors.black,
+                  child: const Center(
+                    child: CircularProgressIndicator(color: AGTVTheme.green),
+                  ),
+                );
+              }
 
-          /// LIVE PLAYER (UPDATED)
-       FutureBuilder<Map<String, dynamic>?>(
-  future: _videoService.fetchLiveStream(),
-  builder: (context, snapshot) {
-    if (snapshot.connectionState == ConnectionState.waiting) {
-      return Container(
-        height: 220,
-        color: Colors.black,
-        child: const Center(
-          child: CircularProgressIndicator(color: AGTVTheme.green),
-        ),
-      );
-    }
-
-    final videoUrl = snapshot.data?['hls_playlist_url'] ??
-        "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8";
-
-    final streamTitle = snapshot.data?['title'] ?? "AGTV Live";
-    // Construct the full URL for the video source file for downloading
-    String originalVideoUrl = "";
-    if (snapshot.data?['video_file'] != null) {
-      String path = snapshot.data!['video_file'];
-      originalVideoUrl = path.startsWith('http') ? path : "http://192.168.3.19:8000$path";
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Stack(
-          children: [
-            AGTVVideoPlayer(
-              videoUrl: videoUrl,
-              isLive: true,
-            ),
-            Positioned(
-              top: 15,
-              left: 15,
-              child: _buildLiveBadge(),
-            ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Text(
-            streamTitle,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    children: [
+                      AGTVVideoPlayer(
+                        videoUrl: _videoUrl,
+                        isLive: true,
+                      ),
+                      Positioned(
+                        top: 15,
+                        left: 15,
+                        child: _buildLiveBadge(),
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text(
+                      _streamTitle,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-        ),
-      ],
-    );
-  },
-),
 
           /// ACTION BUTTONS
           Padding(
@@ -301,9 +362,9 @@ final VideoService _videoService = VideoService();
               children: [
                 _actionBtn(
                   icon: _isLiked ? Icons.favorite : Icons.favorite_border,
-                  label: 'Like',
+                  label: 'Like ($_likesCount)',
                   color: _isLiked ? Colors.red : Colors.grey,
-                  onTap: () => setState(() => _isLiked = !_isLiked),
+                  onTap: _handleLike,
                 ),
                 Column(
                   children: [
@@ -322,15 +383,7 @@ final VideoService _videoService = VideoService();
                                 color: _isRecording ? Colors.red : Colors.grey),
                         onPressed: () {
                           if (!_isDownloading) {
-                            // Find the data inside the future builder
-                             _videoService.fetchLiveStream().then((data) {
-                                String originalVideoUrl = "";
-                                if (data?['video_file'] != null) {
-                                  String path = data!['video_file'];
-                                  originalVideoUrl = path.startsWith('http') ? path : "http://192.168.3.19:8000$path";
-                                }
-                                _startRecording(originalVideoUrl, data?['title'] ?? "AGTV Live");
-                             });
+                            _startRecording(_originalVideoUrl, _streamTitle);
                           }
                         }),
                     Text(_isDownloading ? '${(_downloadProgress * 100).toStringAsFixed(0)}%' : 'Record'),
@@ -338,12 +391,10 @@ final VideoService _videoService = VideoService();
                 ),
                 _actionBtn(
                   icon: Icons.share,
-                  label: 'Share',
+                  label: 'Share ($_sharesCount)',
                   color: Colors.blue,
                   onTap: () {
-                     _videoService.fetchLiveStream().then((data) {
-                         _onShare(data?['title'] ?? "AGTV Live", data?['hls_playlist_url'] ?? "https://agtv.live");
-                     });
+                     _onShare(_streamTitle, _videoUrl);
                   },
                 ),
                 _actionBtn(
@@ -351,9 +402,7 @@ final VideoService _videoService = VideoService();
                   label: 'WhatsApp',
                   color: Colors.green,
                   onTap: () {
-                      _videoService.fetchLiveStream().then((data) {
-                         _launchWhatsApp(data?['title'] ?? "AGTV Live", data?['hls_playlist_url'] ?? "https://agtv.live");
-                     });
+                     _launchWhatsApp(_streamTitle, _videoUrl);
                   },
                 ),
               ],

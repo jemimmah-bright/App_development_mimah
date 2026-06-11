@@ -34,7 +34,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           "email": _emailController.text.trim(),
           "password": _passwordController.text,
         }),
-      );
+      ).timeout(const Duration(seconds: 50));
 
       final data = jsonDecode(response.body);
       if (response.statusCode == 200 && data['is_admin'] == true) {

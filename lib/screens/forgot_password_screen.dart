@@ -21,9 +21,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _isLoading = false;
 
   Future<void> _sendOtp() async {
-
     if (_formKey.currentState?.validate() ?? false) {
-
       setState(() => _isLoading = true);
 
       try {
@@ -33,41 +31,52 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           body: jsonEncode({
             "email": _emailController.text.trim(),
           }),
-        );
+        ).timeout(const Duration(seconds: 50));
 
         setState(() => _isLoading = false);
+        final data = jsonDecode(response.body);
 
         if (response.statusCode == 200) {
+          if (data['warning'] != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(data['warning']),
+                backgroundColor: Colors.orange,
+                duration: const Duration(seconds: 7),
+              ),
+            );
+          }
 
-          final data = jsonDecode(response.body);
-          // String otp = data['otp']; // backend should return OTP
-
+          if (!mounted) return;
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => OtpVerificationScreen(
                 email: _emailController.text.trim(),
-                // correctOtp: "", // Backend handles verification, so we pass empty
               ),
             ),
           );
-
         } else {
-          // This triggers if Django returns 400 or 404 (e.g., User not found)
+          final errorMessage = data['error'] ?? "Failed to send OTP";
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Failed to send OTP")),
+            SnackBar(
+              content: Text(errorMessage),
+              backgroundColor: Colors.red,
+            ),
           );
         }
-
-} catch (e) {
-      setState(() => _isLoading = false);
-      print("Connection Error: $e"); // This helps you see the real error in the console
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Error connecting to server")),
-      );
+      } catch (e) {
+        setState(() => _isLoading = false);
+        print("Connection Error: $e");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Error connecting to server"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
-}
   @override
   Widget build(BuildContext context) {
 

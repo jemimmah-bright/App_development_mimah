@@ -153,7 +153,10 @@ class VideoService {
   // =========================
   Future<Map<String, dynamic>?> fetchLiveStream() async {
     try {
-      final response = await _dio.get(ApiConfig.liveNowUrl);
+      final options = UserState.token.isNotEmpty
+          ? Options(headers: {"Authorization": "Token ${UserState.token}"})
+          : null;
+      final response = await _dio.get(ApiConfig.liveNowUrl, options: options);
 
       if (response.statusCode == 200) {
         return response.data;
@@ -162,6 +165,45 @@ class VideoService {
       print("Error fetching live stream: $e");
     }
 
+    return null;
+  }
+
+  // =========================
+  // Like Video
+  // =========================
+  Future<Map<String, dynamic>?> likeVideo(int id) async {
+    try {
+      final response = await _dio.post(
+        "${ApiConfig.baseUrl}/api/videos/$id/like/",
+        options: Options(headers: {
+          "Authorization": "Token ${UserState.token}",
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+    } catch (e) {
+      print("Like Error: $e");
+    }
+    return null;
+  }
+
+  // =========================
+  // Share Video
+  // =========================
+  Future<Map<String, dynamic>?> shareVideo(int id) async {
+    try {
+      final response = await _dio.post(
+        "${ApiConfig.baseUrl}/api/videos/$id/share/",
+      );
+
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+    } catch (e) {
+      print("Share Error: $e");
+    }
     return null;
   }
 

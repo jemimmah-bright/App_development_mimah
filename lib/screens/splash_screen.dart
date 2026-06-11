@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/agtv_theme.dart';
+import '../services/user_state.dart';
 
 class SplashScreen extends StatefulWidget {
   @override
@@ -13,7 +14,15 @@ class _SplashScreenState extends State<SplashScreen> {
 
     // move to next screen after 3 seconds
     Future.delayed(Duration(seconds: 3), () {
-      Navigator.pushReplacementNamed(context, '/onboarding1');
+      if (UserState.isLoggedIn) {
+        if (UserState.isAdmin) {
+          Navigator.pushReplacementNamed(context, '/admin');
+        } else {
+          Navigator.pushReplacementNamed(context, '/home');
+        }
+      } else {
+        Navigator.pushReplacementNamed(context, '/onboarding1');
+      }
     });
   }
 

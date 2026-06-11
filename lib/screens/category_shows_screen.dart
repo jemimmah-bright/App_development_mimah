@@ -45,6 +45,7 @@ class CategoryShowsScreen extends StatelessWidget {
                         context,
                         MaterialPageRoute(
                           builder: (context) => VideoDetailScreen(
+                            id: show['id'] ?? 0,
                             title: showTitle,
                             category: category,
                             videoUrl: show['video_file'] != null
@@ -52,6 +53,9 @@ class CategoryShowsScreen extends StatelessWidget {
                                     ? show['video_file'] 
                                     : ApiConfig.baseUrl + show['video_file'])
                                 : "",
+                            initialLikes: show['likes_count'] ?? 0,
+                            initialShares: show['shares_count'] ?? 0,
+                            initialUserLiked: show['user_liked'] ?? false,
                           ),
                         ),
                       );

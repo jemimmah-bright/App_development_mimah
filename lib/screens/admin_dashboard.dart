@@ -7,6 +7,7 @@ import '../theme/agtv_theme.dart';
 import '../services/video_upload_service.dart';
 import '../services/api_config.dart';
 import '../services/user_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -417,6 +418,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget _buildLeftColumn() {
     final liveNowStr = _adminStats?['live_now']?.toString() ?? "0";
     final totalUsersStr = _adminStats?['total_users']?.toString() ?? "0";
+    final liveLikesStr = _adminStats?['live_likes']?.toString() ?? "0";
+    final liveSharesStr = _adminStats?['live_shares']?.toString() ?? "0";
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,7 +430,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             Expanded(child: _buildStatCard("Live Now", liveNowStr, Icons.tv, Colors.red)),
             const SizedBox(width: 16),
-            Expanded(child: _buildStatCard("Total Users", "${totalUsersStr}k", Icons.people, Colors.blue)),
+            Expanded(child: _buildStatCard("Total Users", totalUsersStr, Icons.people, Colors.blue)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: _buildStatCard("Live Likes", liveLikesStr, Icons.favorite, Colors.pink)),
+            const SizedBox(width: 16),
+            Expanded(child: _buildStatCard("Live Shares", liveSharesStr, Icons.share, Colors.orange)),
           ],
         ),
         const SizedBox(height: 24),
@@ -551,7 +562,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               ]
                             ],
                           ),
-                          subtitle: Text("$category • ID: $id", style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                           subtitle: Text(
+                            "$category • ID: $id • ❤️ ${video['likes_count'] ?? 0} • 🔗 ${video['shares_count'] ?? 0}",
+                            style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -593,17 +607,58 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6F8), // Match specific light gray dashboard backdrop
       appBar: AppBar(
-        title: const Text("AGTv Admin Control"),
+        title: const Text("AGtv Admin Control"),
         backgroundColor: AGTVTheme.green,
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: "Back",
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+            }
+          },
+        ),
         actions: [
-          IconButton(icon: const Icon(Icons.notifications), onPressed: () {}),
-          const Padding(
-            padding: EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              backgroundColor: Colors.white,
-              child: Icon(Icons.person, color: AGTVTheme.green),
-            ),
-          )
+          IconButton(
+            icon: const Icon(Icons.home),
+            tooltip: "Go to App Pages",
+            onPressed: () {
+              Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: "Log Out",
+            onPressed: () async {
+              bool? confirm = await showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text("Logout"),
+                  content: const Text("Are you sure you want to log out from the Admin Dashboard?"),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Cancel")),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, true), 
+                      child: const Text("Logout", style: TextStyle(color: Colors.red))
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirm == true) {
+                UserState.isAdmin = false;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setBool('isAdmin', false);
+                if (context.mounted) {
+                  Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+                }
+              }
+            },
+          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: UserState.isAdmin && UserState.token.isNotEmpty
