@@ -77,7 +77,12 @@ class _LiveTvScreenState extends State<LiveTvScreen>
   }
 
   Future<void> _handleLike() async {
-    if (_liveStreamId == null) return;
+    if (_liveStreamId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("No active stream found to like.")),
+      );
+      return;
+    }
     if (UserState.token.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please register or log in to like videos.")),

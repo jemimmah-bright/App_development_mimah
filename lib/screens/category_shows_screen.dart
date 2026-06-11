@@ -41,6 +41,17 @@ class CategoryShowsScreen extends StatelessWidget {
                     subtitle: Text('Episode ${index + 1}'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
+                      final isLive = show['is_live'] ?? false;
+                      final String hlsUrl = show['hls_playlist_url'] ?? '';
+                      final String videoFile = show['video_file'] ?? '';
+                      String videoUrl = '';
+                      
+                      if (hlsUrl.isNotEmpty) {
+                        videoUrl = hlsUrl.startsWith('http') ? hlsUrl : ApiConfig.baseUrl + hlsUrl;
+                      } else if (videoFile.isNotEmpty) {
+                        videoUrl = videoFile.startsWith('http') ? videoFile : ApiConfig.baseUrl + videoFile;
+                      }
+
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -48,14 +59,11 @@ class CategoryShowsScreen extends StatelessWidget {
                             id: show['id'] ?? 0,
                             title: showTitle,
                             category: category,
-                            videoUrl: show['video_file'] != null
-                                ? (show['video_file'].toString().startsWith('http') 
-                                    ? show['video_file'] 
-                                    : ApiConfig.baseUrl + show['video_file'])
-                                : "",
+                            videoUrl: videoUrl,
                             initialLikes: show['likes_count'] ?? 0,
                             initialShares: show['shares_count'] ?? 0,
                             initialUserLiked: show['user_liked'] ?? false,
+                            isLive: isLive,
                           ),
                         ),
                       );

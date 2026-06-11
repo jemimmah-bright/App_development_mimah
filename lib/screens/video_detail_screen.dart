@@ -14,6 +14,8 @@ class VideoDetailScreen extends StatefulWidget {
   final int initialShares;
   final bool initialUserLiked;
 
+  final bool isLive;
+
   const VideoDetailScreen({
     super.key, 
     required this.id,
@@ -23,6 +25,7 @@ class VideoDetailScreen extends StatefulWidget {
     this.initialLikes = 0,
     this.initialShares = 0,
     this.initialUserLiked = false,
+    this.isLive = false,
   });
 
   @override
@@ -104,7 +107,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
               width: double.infinity,
               height: 250,
               child: widget.videoUrl.isNotEmpty
-                  ? AGTVVideoPlayer(videoUrl: widget.videoUrl)
+                  ? AGTVVideoPlayer(videoUrl: widget.videoUrl, isLive: widget.isLive)
                   : Container(
                       color: Colors.black,
                       child: const Center(
